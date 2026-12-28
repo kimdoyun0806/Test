@@ -8,7 +8,7 @@ export interface RecognitionCallbacks {
   onEnd: () => void;
 }
 
-interface MinimalSpeechRecognition {
+export interface MinimalSpeechRecognition {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
@@ -20,14 +20,14 @@ interface MinimalSpeechRecognition {
   onend: (() => void) | null;
 }
 
-interface MinimalRecognitionEvent {
+export interface MinimalRecognitionEvent {
   resultIndex: number;
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string; confidence?: number } }>;
 }
 
-type RecognitionCtor = new () => MinimalSpeechRecognition;
+export type RecognitionCtor = new () => MinimalSpeechRecognition;
 
-function getRecognitionCtor(): RecognitionCtor | null {
+export function getRecognitionCtor(): RecognitionCtor | null {
   const w = window as unknown as {
     SpeechRecognition?: RecognitionCtor;
     webkitSpeechRecognition?: RecognitionCtor;
