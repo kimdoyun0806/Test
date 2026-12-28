@@ -11,11 +11,14 @@
  *  [Bindings]
  *  - USAGE : KV Namespace 바인딩 (사용량 기록용. 없으면 제한 없이 동작)
  *
+ * 실시간 번역(말하는 대로 한국어로 옮기는 호출)은 관리자 코드가 있을 때만 허용한다.
  * 횟수 계산: "문장 분석" 호출만 사이트 공용 카운터에 1회로 센다.
  * (한→일 번역, 손글씨 인식 등 부가 호출은 무료) 자정(KST) 리셋.
  */
 
 const ANALYSIS_PROMPT_PREFIX = "너는 한국인 일본어 학습자를 위한 문장 분석기";
+// 실시간 번역 호출 식별용 — src/api/claude.ts의 LIVE_SYSTEM_PROMPT 첫 줄과 같아야 한다
+const LIVE_PROMPT_PREFIX = "너는 일본어 학습자의 말을 한국어로 옮기는 실시간 통역기다.";
 
 function corsHeaders(request) {
   const reqHeaders =
@@ -107,6 +110,7 @@ export default {
     // 본문 검사: 남용 가드 + "문장 분석" 호출 여부 판별
     let bodyText;
     let isAnalysis = false;
+    let isLive = false;
     try {
       bodyText = await request.text();
       const body = JSON.parse(bodyText);
@@ -122,8 +126,14 @@ export default {
         ? String(body.system[0]?.text ?? "")
         : String(body.system ?? "");
       isAnalysis = systemText.startsWith(ANALYSIS_PROMPT_PREFIX);
+      isLive = systemText.startsWith(LIVE_PROMPT_PREFIX);
     } catch {
       return json(request, 400, { error: "invalid body" });
+    }
+
+    // 실시간 번역은 호출이 잦고 일일 한도에 잡히지 않으므로 어드민 전용
+    if (isLive && !isAdmin) {
+      return json(request, 403, { error: "live_admin_only" });
     }
 
     // 사이트 공용 일일 한도: 문장 분석 호출만 카운트, 어드민 제외
